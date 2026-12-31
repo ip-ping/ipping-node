@@ -4,6 +4,9 @@ Progress log for `ipping-node`, newest first. Each entry is one small, tested st
 
 ## v0.8.3 (2026-12-31)
 
+Released and verified: the four binaries and the installer match `SHA256SUMS`, `releases/latest` serves this installer, and `ipping-node:0.8.3` is on
+Docker Hub for amd64 and arm64. Not checked: the attestations, and the released files on a real host (the Alpine host that failed included).
+
 An install no longer fails where the system does not allow `CAP_NET_RAW`.
 
 - **The failure**: on Alpine (arm64) with the node's group outside `ping_group_range`, `setcap` succeeded and enrolling then failed with
