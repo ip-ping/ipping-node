@@ -82,9 +82,9 @@ fn refusal(status: u16) -> SessionError {
 pub async fn run(settings: Settings, shutdown: CancellationToken) {
     let prober = Arc::new(SystemProber::new());
     if !prober.has_any_socket() {
-        tracing::error!(
-            "cannot open ICMP sockets. Allow unprivileged ping (sysctl net.ipv4.ping_group_range) or \
-             grant CAP_NET_RAW; the node will connect but every task will fail until then"
+        tracing::warn!(
+            "cannot open ICMP sockets, so ping is not offered (TCP, HTTP, TLS and DNS still work). Allow \
+             unprivileged ping (sysctl net.ipv4.ping_group_range) or grant CAP_NET_RAW, then restart the node"
         );
     }
     let mut backoff = MIN_BACKOFF;

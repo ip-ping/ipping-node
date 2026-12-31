@@ -45,6 +45,40 @@ out="$(raw_only_note)"
 case "$out" in *"every kind"*) r=ok ;; *) r="$out" ;; esac
 check "a version that cannot be read is not accused of anything" ok "$r"
 
+echo "a system without CAP_NET_RAW is recognised"
+status_file="$(mktemp)"
+printf 'CapBnd:\t000001ffffffffff\n' >"$status_file"
+PROC_STATUS_FILE="$status_file" net_raw_allowed; check "a full bounding set allows it" 0 "$?"
+printf 'CapBnd:\t00000000a80405fb\n' >"$status_file" # Docker's default without NET_RAW
+PROC_STATUS_FILE="$status_file" net_raw_allowed; check "a set without bit 13 does not" 1 "$?"
+PROC_STATUS_FILE=/nonexistent net_raw_allowed; check "a set that cannot be read counts as allowed" 0 "$?"
+rm -f "$status_file"
+
+echo "a binary that cannot run with CAP_NET_RAW is not left with it"
+saved="$(declare -f init_system service_group_can_ping as_service_user command_exists warn die)"
+init_system() { echo openrc; }
+service_group_can_ping() { return 1; }
+command_exists() { return 0; }
+warn() { printf '%s\n' "$*"; }
+die() { printf 'DIE %s\n' "$*"; exit 1; }
+HAS_CAP=0; REFUSE_CAP=0; BROKEN=0
+setcap() { if [ "$1" = -r ]; then HAS_CAP=0; else HAS_CAP=1; fi; }
+# Like the kernel: with the capability on the file and not allowed here, execve fails with EPERM.
+as_service_user() { [ "$BROKEN" = 0 ] && ! { [ "$HAS_CAP" = 1 ] && [ "$REFUSE_CAP" = 1 ]; }; }
+log="$(mktemp)"
+grant_icmp /x >"$log"; check "where it is allowed, the capability stays" "0 1" "$? $HAS_CAP"
+REFUSE_CAP=1; HAS_CAP=0
+grant_icmp /x >"$log"; check "where it is not, it is taken back and the install goes on" "0 0" "$? $HAS_CAP"
+case "$(cat "$log")" in *"will not work"*) r=ok ;; *) r="$(cat "$log")" ;; esac
+check "...saying what will not work" ok "$r"
+BROKEN=1
+out="$( (grant_icmp /x) )"
+case "$out" in *"DIE "*"cannot run"*) r=ok ;; *) r="$out" ;; esac
+check "a binary that cannot run at all still stops the install" ok "$r"
+rm -f "$log"
+unset -f setcap
+eval "$saved"
+
 echo "approval is read from the site, not only from the node's log"
 node_id() { echo "abc123"; }
 node_server() { echo "https://ping.example.com/"; }

@@ -5,7 +5,7 @@ A node is a small Rust program: it connects *out* to the backend, receives typed
 shell commands), checks them against its own safety policy, runs bounded probes (**ping, TCP
 connect, HTTP request, traceroute, DNS lookup, certificate check**) and reports structured results.
 
-Current release: **v0.8.2**. It works with any backend for ping; TCP, HTTP and traceroute need backend
+Current release: **v0.8.2** (preview: **v0.8.3-rc.1**). It works with any backend for ping; TCP, HTTP and traceroute need backend
 **v0.3.0** or newer, DNS checks need backend **v0.4.0**, traceroute rounds and certificate checks need backend **v0.5.0**, and DNS over HTTPS and QUIC need backend **v0.6.0** (DNS over HTTPS to Quad9, **v0.7.0**). Binaries are published for Linux `amd64` and `arm64` (built against
 glibc 2.31, so they run on Debian 11 and newer), plus a distroless Docker image.
 
@@ -175,6 +175,9 @@ you whether the site has approved the node. Common cases:
 * **`cannot read ...: Permission denied`**: the state files belong to another account (for example
   `enroll` was run as root). Run the installer again (`install` or `update` repairs it), or
   `sudo chown -R ipping-node: /var/lib/ipping-node`.
+* **Enrolling fails with `Operation not permitted`**, or the installer says `CAP_NET_RAW` is not allowed: the system (usually a
+  container) was started without that capability. The node still does TCP, HTTP, TLS and DNS checks. For ping and traceroute, allow
+  `CAP_NET_RAW` for the container, or the node's group in `net.ipv4.ping_group_range`, then uninstall and install again.
 * **"refused to send credentials over plain http://"**: the site is plain HTTP on another host. Use
   HTTPS, or `--insecure` if you trust the network.
 * **"waiting for an administrator to approve"**: approve the node in the site's *Admin > Nodes*.

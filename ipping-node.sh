@@ -707,11 +707,27 @@ service_group_can_ping() {
   [ "$gid" -ge "$min" ] && [ "$gid" -le "$max" ]
 }
 
+# Is CAP_NET_RAW (bit 13) in the capability bounding set? A container can be started without it, and then
+# nothing inside can have it. A set that cannot be read counts as allowed.
+net_raw_allowed() {
+  local bounding
+  bounding="$(awk '/^CapBnd:/ { print $2 }' "${PROC_STATUS_FILE:-/proc/self/status}" 2>/dev/null)"
+  [ -z "$bounding" ] || (((16#$bounding >> 13) & 1))
+}
+
+no_icmp_warning() {
+  warn "This system does not allow CAP_NET_RAW (a container without it?): ping and traceroute will not work. TCP, HTTP, TLS and DNS checks will."
+  note "  To get them, allow CAP_NET_RAW for this container, or ${RUN_USER}'s group in net.ipv4.ping_group_range; then uninstall and install again (the node keeps its identity)."
+}
+
 write_unit_file() {
   local caps=$'CapabilityBoundingSet=' insecure_env=""
   [ "$ALLOW_INSECURE" -eq 0 ] || insecure_env="Environment=IPPING_NODE_ALLOW_INSECURE=1"
   if service_group_can_ping; then
     info "unprivileged ping sockets are allowed for this user; no extra capability needed"
+  elif ! net_raw_allowed; then
+    # Asking systemd for a capability it does not have would stop the service from starting.
+    no_icmp_warning
   else
     warn "net.ipv4.ping_group_range does not include ${RUN_USER}; granting the service CAP_NET_RAW only"
     caps=$'AmbientCapabilities=CAP_NET_RAW\nCapabilityBoundingSet=CAP_NET_RAW'
@@ -771,7 +787,16 @@ grant_icmp() {
   if service_group_can_ping; then return 0; fi
   warn "net.ipv4.ping_group_range does not include ${RUN_USER}; giving the binary CAP_NET_RAW only"
   command_exists setcap || run "Installing setcap (libcap-utils)" apk add --no-cache libcap-utils
-  setcap cap_net_raw+ep "$1" || warn "Could not give the binary CAP_NET_RAW: ping checks will not work. Allow ${RUN_USER}'s group in net.ipv4.ping_group_range, or use --mode docker."
+  if ! setcap cap_net_raw+ep "$1"; then
+    warn "Could not give the binary CAP_NET_RAW: ping checks will not work. Allow ${RUN_USER}'s group in net.ipv4.ping_group_range, or use --mode docker."
+    return 0
+  fi
+  # setcap can succeed where CAP_NET_RAW is not allowed (a container started without it); the kernel then
+  # refuses to run the binary at all ("Operation not permitted"). Try it, and take the capability back.
+  if as_service_user "$1" --version >/dev/null 2>&1; then return 0; fi
+  setcap -r "$1"
+  as_service_user "$1" --version >/dev/null 2>&1 || die "${RUN_USER} cannot run ${1}, with or without CAP_NET_RAW."
+  no_icmp_warning
 }
 
 write_openrc_files() {
@@ -1085,6 +1110,8 @@ cmd_doctor() {
     check "the credential file is private (mode 600)" "sudo chmod 600 ${STATE_DIR}/credential" bash -c "[ \"\$(stat -c %a '${STATE_DIR}/credential')\" = 600 ]"
     if service_group_can_ping; then
       check "unprivileged ICMP is allowed (ping_group_range): ping and traceroute work" "" true
+    elif ! net_raw_allowed; then
+      no_icmp_warning # a limit of this system, not a broken install: not counted as a failed check
     elif [ "$(init_system)" = openrc ]; then
       check "the binary has CAP_NET_RAW for ICMP" "run update, or reinstall the node" bash -c "getcap '${APP_DIR}/current/ipping-node' 2>/dev/null | grep -qi cap_net_raw"
       raw_only_note

@@ -2,6 +2,23 @@
 
 Progress log for `ipping-node`, newest first. Each entry is one small, tested step.
 
+## v0.8.3 (2026-12-31)
+
+Published first as the preview `v0.8.3-rc.1`.
+
+An install no longer fails where the system does not allow `CAP_NET_RAW`.
+
+- **The failure**: on Alpine (arm64) with the node's group outside `ping_group_range`, `setcap` succeeded and enrolling then failed with
+  `env: can't execute '.../ipping-node': Operation not permitted`. The kernel refuses to run a file whose capability is not in the
+  bounding set, which is the likely cause (a container started without `CAP_NET_RAW`); not reproduced, and not confirmed on that host.
+- **Installer**: after `setcap` it runs the binary as the service user; if that fails it removes the capability, says that ping and
+  traceroute will not work, and goes on. The systemd unit no longer asks for a capability that is not in the bounding set, and
+  `doctor` reports the limit without counting it as a failed check.
+- **Node**: with no ICMP socket at all it now reports its IP versions from the routes. It reported neither, and the backend gives no
+  work to such a node, although TCP, HTTP, TLS and DNS need no ICMP.
+- Checked: installer tests, ShellCheck 0.12.0, `cargo fmt`, clippy for `x86_64-unknown-linux-musl`. Not run: the Rust tests (written
+  on Windows, with no Linux to run them on) and an install on a real host.
+
 ## v0.8.2 (2026-11-12)
 
 The installer's `doctor` says what a host that allows only `CAP_NET_RAW` gives the node. The binary is unchanged.

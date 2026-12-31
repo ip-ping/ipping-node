@@ -60,16 +60,15 @@ impl IcmpProber {
     }
 
     /// What this node can actually do, checked rather than assumed: the sockets can be opened
-    /// *and* there is a route for that IP version.
+    /// *and* there is a route for that IP version. With no ICMP socket at all, `ping` is not
+    /// offered and the route alone decides the IP versions: the other kinds need no ICMP, and the
+    /// backend gives nothing to a node that has neither version.
     pub fn capabilities(&self) -> Capabilities {
+        let icmp = self.has_any_socket();
         Capabilities {
-            kinds: if self.v4.is_some() || self.v6.is_some() {
-                vec!["ping".into()]
-            } else {
-                vec![]
-            },
-            ipv4: self.v4.is_some() && has_route(false),
-            ipv6: self.v6.is_some() && has_route(true),
+            kinds: if icmp { vec!["ping".into()] } else { vec![] },
+            ipv4: (self.v4.is_some() || !icmp) && has_route(false),
+            ipv6: (self.v6.is_some() || !icmp) && has_route(true),
         }
     }
 
@@ -104,5 +103,18 @@ impl Prober for IcmpProber {
                 EchoOutcome::Failed(error_code::INTERNAL_ERROR)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_icmp_sockets_ping_is_not_offered_but_the_ip_versions_are() {
+        let capabilities = IcmpProber { v4: None, v6: None }.capabilities();
+        assert!(capabilities.kinds.is_empty());
+        assert_eq!(capabilities.ipv4, has_route(false));
+        assert_eq!(capabilities.ipv6, has_route(true));
     }
 }
