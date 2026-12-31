@@ -2,7 +2,7 @@
 
 Progress log for `ipping-node`, newest first. Each entry is one small, tested step.
 
-## v0.8.3 (not released yet)
+## v0.8.3 (2026-12-31)
 
 An install no longer fails where the system does not allow `CAP_NET_RAW`.
 
