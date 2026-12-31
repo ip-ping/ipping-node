@@ -2,9 +2,7 @@
 
 Progress log for `ipping-node`, newest first. Each entry is one small, tested step.
 
-## v0.8.3 (2026-12-31)
-
-Published first as the preview `v0.8.3-rc.1`.
+## v0.8.3 (not released yet)
 
 An install no longer fails where the system does not allow `CAP_NET_RAW`.
 
@@ -16,8 +14,8 @@ An install no longer fails where the system does not allow `CAP_NET_RAW`.
   `doctor` reports the limit without counting it as a failed check.
 - **Node**: with no ICMP socket at all it now reports its IP versions from the routes. It reported neither, and the backend gives no
   work to such a node, although TCP, HTTP, TLS and DNS need no ICMP.
-- Checked: installer tests, ShellCheck 0.12.0, `cargo fmt`, clippy for `x86_64-unknown-linux-musl`. Not run: the Rust tests (written
-  on Windows, with no Linux to run them on) and an install on a real host.
+- Checked: installer tests, ShellCheck 0.12.0, `cargo fmt`, clippy for `x86_64-unknown-linux-musl`; the full CI (Rust tests, network
+  namespace labs, image build) on the branch. Not run: an install on a real host.
 
 ## v0.8.2 (2026-11-12)
 
