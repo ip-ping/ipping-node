@@ -2,7 +2,9 @@
 
 Progress log for `ipping-node`, newest first. Each entry is one small, tested step.
 
-## Unreleased
+## v0.9.0 (2027-01-02)
+
+Dual-stack nodes: the administrator sees an address for each IP version (needs backend v0.16.0 to show them; works with older backends as before).
 
 - **The node says which address it uses for each IP version.** The backend only ever saw the address the connection came from, so of a dual-stack node it knew one.
   `hello` now carries `ipv4_address` and `ipv6_address`: the source address this host would reach the internet from, for each version the node can use, and only
