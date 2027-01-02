@@ -6,6 +6,8 @@ Progress log for `ipping-node`, newest first. Each entry is one small, tested st
 
 Dual-stack nodes: the administrator sees an address for each IP version (needs backend v0.16.0 to show them; works with older backends as before).
 
+Released and verified: all five files match `SHA256SUMS`, provenance verifies, and the image is on Docker Hub for amd64 and arm64. Both addresses and both versions were tried with this code (built from source) against the backend, on a sandbox host with public addresses of both versions; not over the public IPv6 internet.
+
 - **The node says which address it uses for each IP version.** The backend only ever saw the address the connection came from, so of a dual-stack node it knew one.
   `hello` now carries `ipv4_address` and `ipv6_address`: the source address this host would reach the internet from, for each version the node can use, and only
   when that is a public address (behind NAT the IPv4 one is private, so it is left out). They are found the same way the node already checks for a route (a UDP socket
