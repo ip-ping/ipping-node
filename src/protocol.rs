@@ -23,6 +23,13 @@ pub enum ClientFrame {
         protocol_versions: Vec<u32>,
         node_version: String,
         capabilities: Capabilities,
+        /// The address this host reaches the internet from over each IP version the node can use, so
+        /// an administrator sees both of a dual-stack node (the backend only sees the one the
+        /// connection came from). Public addresses only: one behind NAT is left out.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ipv4_address: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ipv6_address: Option<String>,
     },
     TaskAck {
         task_id: String,

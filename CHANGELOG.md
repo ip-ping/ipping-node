@@ -2,6 +2,14 @@
 
 Progress log for `ipping-node`, newest first. Each entry is one small, tested step.
 
+## Unreleased
+
+- **The node says which address it uses for each IP version.** The backend only ever saw the address the connection came from, so of a dual-stack node it knew one.
+  `hello` now carries `ipv4_address` and `ipv6_address`: the source address this host would reach the internet from, for each version the node can use, and only
+  when that is a public address (behind NAT the IPv4 one is private, so it is left out). They are found the same way the node already checks for a route (a UDP socket
+  is connected and nothing is sent). The administrator of the site sees them; nobody else does. A backend without the fields ignores them.
+- Nothing else is needed for a dual-stack node to test both versions or to have one switched off: the backend sends each task as IPv4 or IPv6, which every release understands.
+
 ## v0.8.3 (2026-12-31)
 
 Released and verified: the four binaries and the installer match `SHA256SUMS`, `releases/latest` serves this installer, and `ipping-node:0.8.3` is on

@@ -18,6 +18,7 @@ use tokio_tungstenite::tungstenite::{self, Message};
 use tokio_util::sync::CancellationToken;
 
 use crate::policy::Policy;
+use crate::probes::icmp::public_source_address;
 use crate::probes::system::SystemProber;
 use crate::protocol::{
     ClientFrame, MAX_FRAME_BYTES, NodeStatus, PROTOCOL_VERSION, ResultStatus, ServerFrame, Welcome,
@@ -160,10 +161,18 @@ async fn session(
         kinds = %capabilities.kinds.join(","),
         "connected"
     );
+    let address = |usable: bool, v6: bool| {
+        usable
+            .then(|| public_source_address(v6))
+            .flatten()
+            .map(|ip| ip.to_string())
+    };
     let hello = ClientFrame::Hello {
         protocol_versions: vec![PROTOCOL_VERSION],
         node_version: env!("CARGO_PKG_VERSION").to_owned(),
         capabilities: capabilities.clone(),
+        ipv4_address: address(capabilities.ipv4, false),
+        ipv6_address: address(capabilities.ipv6, true),
     };
     sink.send(encode(&hello))
         .await

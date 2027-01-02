@@ -140,6 +140,10 @@ has to be added here. HTTP is a small HTTP/1.1 client written for measuring: it 
 TLS and first byte separately, verifies certificates against the Mozilla roots, and reports the
 certificate's issuer, subject and validity.
 
+A host with both is a **dual-stack** node: it advertises `ipv4` and `ipv6`, and the site can ask it to test a target over each. An administrator of the
+site can switch either off for your node; that happens on their side and changes nothing here. So that they can tell which is which, the node tells the
+backend the public address it uses for each version (never a private one).
+
 IPv6 works like IPv4 (same policy, same code paths) when the node has a route for it. It is tested in two
 ways: over the IPv6 loopback, and in a lab of network namespaces (`tests/netns/ipv6.sh`, run in CI) where
 a source, a router and a destination use *global* IPv6 addresses from an allocated range, so the node's real
@@ -257,6 +261,7 @@ Small steps, each one committed and logged in [CHANGELOG.md](CHANGELOG.md).
 - [x] HTTP/2 for DNS over HTTPS (the `h2` crate; Quad9 answers no other way), tested against a loopback HTTP/2 server and the real Quad9
 - [x] Certificate checks (a handshake with no request: what the certificate says and whether this node trusts it)
 - [x] Repeated traceroute rounds, like `mtr` (loss and spread per hop; tested through real routers in network namespaces)
+- [x] Dual-stack nodes report their public address for each IP version
 
 ## License
 

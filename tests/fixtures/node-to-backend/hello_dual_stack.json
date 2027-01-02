@@ -1,0 +1,16 @@
+{
+  "type": "hello",
+  "protocol_versions": [
+    1
+  ],
+  "node_version": "0.9.0",
+  "capabilities": {
+    "kinds": [
+      "ping"
+    ],
+    "ipv4": true,
+    "ipv6": true
+  },
+  "ipv4_address": "93.184.216.34",
+  "ipv6_address": "2606:2800:220:1:248:1893:25c8:1946"
+}

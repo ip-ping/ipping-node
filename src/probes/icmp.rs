@@ -11,6 +11,7 @@ use socket2::Type as SocketType;
 use surge_ping::{Client, Config, ICMP, PingIdentifier, PingSequence, SurgeError};
 
 use super::{EchoOutcome, Prober, failure_code};
+use crate::policy::is_public;
 use crate::protocol::{Capabilities, error_code};
 
 /// Fixed payload: 56 bytes, like the classic `ping`. Never configurable.
@@ -35,9 +36,9 @@ fn client_for(kind: ICMP) -> Option<Client> {
     None
 }
 
-/// Does this host have a route to the public internet over this IP version? Connecting a UDP
-/// socket performs the route lookup without sending a packet.
-fn has_route(v6: bool) -> bool {
+/// The address this host would reach the public internet from over this IP version, or `None`
+/// without a route. Connecting a UDP socket performs the route lookup without sending a packet.
+fn source_address(v6: bool) -> Option<IpAddr> {
     let (bind, probe): (SocketAddr, SocketAddr) = if v6 {
         (
             "[::]:0".parse().unwrap(),
@@ -47,8 +48,22 @@ fn has_route(v6: bool) -> bool {
         ("0.0.0.0:0".parse().unwrap(), "8.8.8.8:53".parse().unwrap())
     };
     UdpSocket::bind(bind)
-        .and_then(|socket| socket.connect(probe))
-        .is_ok()
+        .and_then(|socket| {
+            socket.connect(probe)?;
+            socket.local_addr()
+        })
+        .ok()
+        .map(|address| address.ip())
+}
+
+/// [`source_address`] when it is a public one. Behind NAT an IPv4 source address is private and
+/// says nothing about the address the world sees, so nothing is better than it.
+pub fn public_source_address(v6: bool) -> Option<IpAddr> {
+    source_address(v6).filter(|ip| is_public(*ip))
+}
+
+fn has_route(v6: bool) -> bool {
+    source_address(v6).is_some()
 }
 
 impl IcmpProber {
